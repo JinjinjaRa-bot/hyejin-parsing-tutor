@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mini Parsing Tutor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --orange: #ff8c42;
+      --orange-light: #ffe0c2;
+      --bg: #f5f2eb;
+      --card-bg: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: var(--bg);
+      color: #333;
+    }
+    header {
+      background-color: var(--orange);
+      color: #fff;
+      padding: 14px 18px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.95;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px 16px 32px 16px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .card {
+      background-color: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .card-sub {
+      font-size: 13px;
+      color: #555;
+    }
+    .small-info {
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .top-bar h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--orange);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .back-btn:hover { text-decoration: underline; }
+    .box {
+      background-color: #ffb167;
+      border-radius: 10px;
+      padding: 14px 12px;
+      font-size: 17px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .sentence {
+      font-family: "Courier New", monospace;
+      font-size: 18px;
+    }
+    .sentence-small {
+      font-family: "Courier New", monospace;
+      font-size: 16px;
+    }
+    .btn-row {
+      text-align: center;
+      margin: 8px 0 10px 0;
+    }
+    .btn {
+      background-color: var(--orange);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      margin: 4px;
+    }
+    .btn.secondary {
+      background-color: var(--orange-light);
+      color: #444;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .choice-btn {
+      background-color: #f5f2eb;
+      border: 1px solid #e0d5c4;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .choice-btn:hover { background-color: #ffe9d3; }
+    .feedback {
+      text-align: center;
+      font-size: 14px;
+      min-height: 20px;
+      margin-top: 6px;
+    }
+    .feedback.correct { color: #22863a; font-weight: bold; }
+    .feedback.wrong { color: #b22222; font-weight: bold; }
+    .hint {
+      text-align: center;
+      font-size: 13px;
+      color: #444;
+      margin-top: 4px;
+    }
+    .chunk-area {
+      padding: 6px;
+      text-align: center;
+    }
+    .token {
+      padding: 2px 4px;
+      margin-right: 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .token.boundary {
+      border-right: 2px solid var(--orange);
+    }
+    .chunk-note {
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+      margin-top: 4px;
+    }
+    @media (max-width: 600px) {
+      .box { font-size: 16px; }
+      .sentence { font-size: 17px; }
+      .sentence-small { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Mini Parsing Tutor</h1>
+  <p>영어 문장의 패턴 · 예측 · 끊어 읽기 연습</p>
+</header>
+
+<div class="container">
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <div class="small-info">
+      간단한 게임처럼 연습하면서, 영어 문장의 <strong>패턴</strong>과 <strong>끊어 읽기</strong>를 느껴보는 사이트입니다.
+    </div>
+    <div class="home-grid">
+      <div class="card" onclick="showScreen('next')">
+        <div class="card-title">1. Next Word</div>
+        <div class="card-sub">다음에 올 말 맞혀보기</div>
+      </div>
+      <div class="card" onclick="showScreen('pattern')">
+        <div class="card-title">2. Pattern</div>
+        <div class="card-sub">주는 문장 패턴 찾기</div>
+      </div>
+      <div class="card" onclick="showScreen('chunk')">
+        <div class="card-title">3. Chunking</div>
+        <div class="card-sub">긴 문장 끊어 읽기</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXT WORD -->
+  <div id="next" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h2>Next Word</h2>
+      <div style="width:60px;"></div>
+    </div>
+
+    <div class="small-info">
+      문장을 보고, 영어가 <strong>다음에 무엇이 올 것 같아 하는지</strong> 맞혀보세요.
+    </div>
+
+    <div class="box">
+      <div id="nw-prompt" class="sentence">Press “New”.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="nwNew()">New</button>
+    </div>
+
+    <div class="choice-row">
+      <button class="choice-btn" onclick="nwGuess('PERSON')">a person</button>
+      <button class="choice-btn" onclick="nwGuess('THING')">a thing</button>
+      <button class="choice-btn" onclick="nwGuess('PREP')">to / with / at ...</button>
+    </div>
+
+    <div id="nw-feedback" class="feedback"></div>
+    <div id="nw-hint" class="hint"></div>
+  </div>
+
+  <!-- PATTERN -->
+  <div id="pattern" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h2>Pattern</h2>
+      <div style="width:60px;"></div>
+    </div>
+
+    <div class="small-info">
+      <strong>give / send / show / buy / tell</strong> 같은 동사는
+      “사람 먼저 말하기”와 “물건 먼저 말하기” 두 가지 패턴이 있습니다.
+    </div>
+
+    <div class="box sentence-small" id="pt-prime">
+      person-first: The teacher gave <strong>the students</strong> <strong>a worksheet</strong>.
+    </div>
+
+    <div class="btn-row">
+      <button class="btn secondary" onclick="ptToggle()">Switch example</button>
+      <button class="btn" onclick="ptNew()">New question</button>
+    </div>
+
+    <div class="box">
+      <div id="pt-target" class="sentence">Press “New question”.</div>
+    </div>
+
+    <div class="choice-row">
+      <button class="choice-btn" onclick="ptAnswer('PERSON')">person-first</button>
+      <button class="choice-btn" onclick="ptAnswer('THING')">thing-first</button>
+    </div>
+
+    <div id="pt-feedback" class="feedback"></div>
+    <div id="pt-hint" class="hint"></div>
+  </div>
+
+  <!-- CHUNK -->
+  <div id="chunk" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h2>Chunking</h2>
+      <div style="width:60px;"></div>
+    </div>
+
+    <div class="small-info">
+      단어 사이를 눌러 “여기서 끊기(/)”를 표시해 보세요.
+    </div>
+
+    <div class="box">
+      <div id="ck-area" class="chunk-area sentence-small">Press “New”.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="ckNew()">New</button>
+      <button class="btn secondary" onclick="ckCheck()">Check</button>
+    </div>
+
+    <div id="ck-feedback" class="feedback"></div>
+    <div id="ck-hint" class="chunk-note"></div>
+  </div>
+</div>
+
+<script>
+  // 화면 전환
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // 1) Next Word – 10개 예문
+  const nwQuestions = [
+    {
+      prompt: "The teacher gave ...",
+      correct: "PERSON",
+      full: "The teacher gave the students a worksheet.",
+      explain: "많은 경우 give 뒤에는 사람(간접목적어)이 먼저 옵니다. (gave the students a worksheet)"
+    },
+    {
+      prompt: "The teacher gave the book ...",
+      correct: "PREP",
+      full: "The teacher gave the book to the students.",
+      explain: "give the book… 다음에는 'to + 사람' 패턴이 자주 옵니다. (gave the book to the students)"
+    },
+    {
+      prompt: "I saw the man ...",
+      correct: "PREP",
+      full: "I saw the man with the telescope.",
+      explain: "saw the man… 뒤에는 'with ~' 같은 전치사구가 이어지는 경우가 많습니다."
+    },
+    {
+      prompt: "My friend sent ...",
+      correct: "PERSON",
+      full: "My friend sent my parents a photo.",
+      explain: "send 뒤에는 사람 + 물건 순서로 오는 패턴이 많습니다. (sent my parents a photo)"
+    },
+    {
+      prompt: "My friend sent the photo ...",
+      correct: "PREP",
+      full: "My friend sent the photo to my parents.",
+      explain: "물건을 먼저 말했기 때문에, 그다음에는 보통 'to + 사람'이 옵니다."
+    },
+    {
+      prompt: "The coach threw ...",
+      correct: "THING",
+      full: "The coach threw the ball to the catcher.",
+      explain: "throw 뒤에는 대부분 '물건(공 등)'이 먼저 옵니다. (threw the ball ...)"
+    },
+    {
+      prompt: "The coach threw the ball ...",
+      correct: "PREP",
+      full: "The coach threw the ball to the catcher.",
+      explain: "the ball 뒤에는 보통 'to + 사람'이 이어져서 공이 누구에게 갔는지 말해 줍니다."
+    },
+    {
+      prompt: "She talked ...",
+      correct: "PREP",
+      full: "She talked to her best friend about the problem.",
+      explain: "talked 뒤에는 보통 'to + 사람'이 연결됩니다. (talked to her friend)"
+    },
+    {
+      prompt: "He walked ...",
+      correct: "PREP",
+      full: "He walked to the station in the rain.",
+      explain: "walked 뒤에는 보통 'to / into / through + 장소'처럼 전치사구가 따라옵니다."
+    },
+    {
+      prompt: "They arrived ...",
+      correct: "PREP",
+      full: "They arrived at the station late at night.",
+      explain: "arrive는 거의 항상 'at / in + 장소'와 함께 쓰입니다. (arrived at the station)"
+    }
+  ];
+  let nwCurrent = null;
+
+  function nwNew() {
+    const i = Math.floor(Math.random() * nwQuestions.length);
+    nwCurrent = nwQuestions[i];
+    document.getElementById("nw-prompt").textContent = nwCurrent.prompt;
+    document.getElementById("nw-feedback").textContent = "";
+    document.getElementById("nw-feedback").className = "feedback";
+    document.getElementById("nw-hint").textContent = "";
+  }
+
+  function nwGuess(choice) {
+    if (!nwCurrent) return;
+    const fb = document.getElementById("nw-feedback");
+    const hint = document.getElementById("nw-hint");
+
+    if (choice === nwCurrent.correct) {
+      fb.textContent = "Correct!";
+      fb.className = "feedback correct";
+    } else {
+      fb.textContent = "Not quite.";
+      fb.className = "feedback wrong";
+    }
+
+    let label = "";
+    if (nwCurrent.correct === "PERSON") label = "a person";
+    else if (nwCurrent.correct === "THING") label = "a thing";
+    else if (nwCurrent.correct === "PREP") label = "a preposition (to / with / at ...)";
+
+    hint.innerHTML =
+      "여기서는 <strong>" + label + "</strong>가 오는 것이 자연스럽습니다.<br>" +
+      "예: <em>" + nwCurrent.full + "</em><br>" +
+      nwCurrent.explain;
+  }
+
+  // 2) Pattern – 10개 예문 (DO/PD류)
+  const ptTargets = [
+    { text: "The teacher gave the boy the paper.", type: "PERSON" },
+    { text: "The teacher gave the paper to the boy.", type: "THING" },
+    { text: "The company sent the client the file.", type: "PERSON" },
+    { text: "The company sent the file to the client.", type: "THING" },
+    { text: "My mom bought me a new coat.", type: "PERSON" },
+    { text: "My mom bought a new coat for me.", type: "THING" },
+    { text: "The guide showed the tourists the old castle.", type: "PERSON" },
+    { text: "The guide showed the old castle to the tourists.", type: "THING" },
+    { text: "The teacher told the students a funny story.", type: "PERSON" },
+    { text: "The teacher told a funny story to the students.", type: "THING" }
+  ];
+  let ptPrimeMode = "PERSON";
+  let ptCurrent = null;
+
+  function ptToggle() {
+    ptPrimeMode = ptPrimeMode === "PERSON" ? "THING" : "PERSON";
+    const prime = document.getElementById("pt-prime");
+    if (ptPrimeMode === "PERSON") {
+      prime.innerHTML = 'person-first: The teacher gave <strong>the students</strong> <strong>a worksheet</strong>.';
+    } else {
+      prime.innerHTML = 'thing-first: The teacher gave <strong>a worksheet</strong> <strong>to the students</strong>.';
+    }
+  }
+
+  function ptNew() {
+    const t = ptTargets[Math.floor(Math.random() * ptTargets.length)];
+    ptCurrent = t;
+    document.getElementById("pt-target").textContent = t.text;
+    document.getElementById("pt-feedback").textContent = "";
+    document.getElementById("pt-feedback").className = "feedback";
+    document.getElementById("pt-hint").textContent = "";
+  }
+
+  function ptAnswer(choice) {
+    if (!ptCurrent) return;
+    const fb = document.getElementById("pt-feedback");
+    const hint = document.getElementById("pt-hint");
+
+    if (choice === ptCurrent.type) {
+      fb.textContent = "Correct!";
+      fb.className = "feedback correct";
+    } else {
+      fb.textContent = "Not quite.";
+      fb.className = "feedback wrong";
+    }
+
+    let txt =
+      ptCurrent.type === "PERSON"
+        ? "person-first: V + 사람 + 물건 (gave the boy the paper, sent the client the file, told the students a story)"
+        : "thing-first: V + 물건 + to/for 사람 (gave the paper to the boy, sent the file to the client, bought a coat for me)";
+    hint.textContent = txt;
+  }
+
+  // 3) Chunk – 10개 문장 + 상세 설명
+  const ckSentences = [
+    {
+      // 0 The, 1 boy, 2 gave, 3 the, 4 girl, 5 a, 6 present, 7 after, 8 class, 9 .
+      tokens: ["The","boy","gave","the","girl","a","present","after","class","."],
+      ideal: [1,6], // boy / present 뒤
+      explain: "첫 끊기(The boy / ...)에서는 주어 전체를 하나로 묶고, 두 번째 끊기(... a present / after class.)에서는 '주다'의 핵심 내용(누가 누구에게 무엇을 줬는지)을 한 덩어리로 본 뒤, 시간부사구(after class)를 마지막에 따로 처리하면 읽기 부담이 줄어듭니다."
+    },
+    {
+      // 0 I,1 saw,2 the,3 man,4 with,5 the,6 telescope,7 yesterday,8 .
+      tokens: ["I","saw","the","man","with","the","telescope","yesterday","."],
+      ideal: [1,6], // saw / telescope 뒤
+      explain: "I saw / the man with the telescope / yesterday 처럼 끊으면, '무엇을 봤는지(the man with the telescope)'가 하나의 덩어리로 잡혀서 의미 파악이 쉽고, 마지막에 시간 정보(yesterday)를 추가로 붙이는 구조가 됩니다."
+    },
+    {
+      // 0 The,1 company,2 sent,3 the,4 client,5 the,6 final,7 contract,8 by,9 email,10 .
+      tokens: ["The","company","sent","the","client","the","final","contract","by","email","."],
+      ideal: [1,7], // company / contract 뒤
+      explain: "The company / sent the client the final contract / by email 처럼 끊으면, '누가 무엇을 누구에게 보냈는지'가 하나의 큰 정보 단위가 되고, 마지막에 전달 방식(by email)을 부가 정보처럼 가볍게 처리할 수 있습니다."
+    },
+    {
+      // 0 After,1 the,2 game,3 ,,4 the,5 coach,6 gave,7 the,8 players,9 a,10 short,11 speech,12 in,13 the,14 locker,15 room,16 .
+      tokens: ["After","the","game",",","the","coach","gave","the","players","a","short","speech","in","the","locker","room","."],
+      ideal: [3,11], // game , / speech 뒤
+      explain: "After the game / the coach gave the players a short speech / in the locker room 처럼 끊으면, 먼저 시간(After the game)을 하나로 보고, 그 다음에 '누가 누구에게 무엇을 했는지'를 중심 덩어리로 읽은 뒤, 장소(in the locker room)를 마지막에 덧붙이는 구조가 됩니다."
+    },
+    {
+      // 0 During,1 the,2 summer,3 ,,4 my,5 sister,6 studied,7 English,8 hard,9 at,10 the,11 library,12 .
+      tokens: ["During","the","summer",",","my","sister","studied","English","hard","at","the","library","."],
+      ideal: [3,8], // summer , / hard 뒤
+      explain: "During the summer / my sister studied English hard / at the library 처럼 끊으면, 시간(방학 기간)을 먼저 보고, 그 다음에 '무엇을 열심히 했는지'를 하나의 단위로 읽은 뒤, 구체적인 장소(at the library)를 나중에 처리하게 됩니다."
+    },
+    {
+      // 0 The,1 students,2 in,3 my,4 class,5 read,6 a,7 long,8 article,9 about,10 climate,11 change,12 yesterday,13 .
+      tokens: ["The","students","in","my","class","read","a","long","article","about","climate","change","yesterday","."],
+      ideal: [4,11], // class / change 뒤
+      explain: "The students in my class / read a long article about climate change / yesterday 처럼 끊으면, '누가'를 한 번에 잡고, '무엇을 읽었는지'를 두 번째 덩어리로 파악한 뒤, 마지막에 시간(yesterday)을 가볍게 더하게 됩니다."
+    },
+    {
+      // 0 My,1 friend,2 from,3 Canada,4 sent,5 me,6 a,7 funny,8 video,9 last,10 night,11 .
+      tokens: ["My","friend","from","Canada","sent","me","a","funny","video","last","night","."],
+      ideal: [3,8], // Canada / video 뒤
+      explain: "My friend from Canada / sent me a funny video / last night 처럼 끊으면, 앞에서 '어떤 친구인지'를 하나로 잡고, 그 다음에 '무엇을 보냈는지'를 중심 내용으로, 마지막에 시간(last night)을 부가 정보로 처리할 수 있습니다."
+    },
+    {
+      // 0 The,1 boy,2 who,3 sits,4 next,5 to,6 me,7 always,8 brings,9 a,10 big,11 lunch,12 to,13 school,14 .
+      tokens: ["The","boy","who","sits","next","to","me","always","brings","a","big","lunch","to","school","."],
+      ideal: [6,11], // me / lunch 뒤
+      explain: "The boy who sits next to me / always brings a big lunch / to school 처럼 끊으면, 먼저 '어떤 소년인지'를 관계절까지 한 번에 보고, 그 다음에 '무엇을 가져오는지'를 읽은 뒤, 장소(to school)를 마지막에 처리하게 됩니다."
+    },
+    {
+      // 0 In,1 the,2 morning,3 ,,4 I,5 check,6 my,7 messages,8 on,9 the,10 bus,11 .
+      tokens: ["In","the","morning",",","I","check","my","messages","on","the","bus","."],
+      ideal: [3,7], // morning , / messages 뒤
+      explain: "In the morning / I check my messages / on the bus 처럼 끊으면, '언제'를 먼저 보고, 그 다음에 '무엇을 하는지'를 하나의 덩어리로 읽고, 마지막에 on the bus처럼 장소를 추가로 붙이면 자연스럽습니다."
+    },
+    {
+      // 0 Our,1 teacher,2 showed,3 the,4 class,5 a,6 short,7 video,8 before,9 the,10 test,11 .
+      tokens: ["Our","teacher","showed","the","class","a","short","video","before","the","test","."],
+      ideal: [1,7], // teacher / video 뒤
+      explain: "Our teacher / showed the class a short video / before the test 처럼 끊으면, 먼저 주어(Our teacher)를 잡고, 그 다음에 '누구에게 무엇을 보여줬는지'를 한 번에 읽은 뒤, 시험 전에(before the test)라는 시간 정보를 마지막에 정리할 수 있습니다."
+    }
+  ];
+  let ckCurrent = null;
+  let ckBoundaries = [];
+
+  // Chunk 렌더링
+  function ckRender() {
+    if (!ckCurrent) return;
+    const area = document.getElementById("ck-area");
+    area.innerHTML = "";
+    ckCurrent.tokens.forEach((tok, idx) => {
+      const span = document.createElement("span");
+      span.textContent = tok + " ";
+      span.classList.add("token");
+      if (ckBoundaries.includes(idx)) span.classList.add("boundary");
+      span.onclick = () => ckToggle(idx);
+      area.appendChild(span);
+    });
+  }
+
+  function ckToggle(idx) {
+    const i = ckBoundaries.indexOf(idx);
+    if (i === -1) ckBoundaries.push(idx);
+    else ckBoundaries.splice(i, 1);
+    ckRender();
+  }
+
+  function ckNew() {
+    const s = ckSentences[Math.floor(Math.random() * ckSentences.length)];
+    ckCurrent = s;
+    ckBoundaries = [];
+    ckRender();
+    document.getElementById("ck-feedback").textContent = "";
+    document.getElementById("ck-feedback").className = "feedback";
+    document.getElementById("ck-hint").textContent =
+      "읽기 편하다고 느끼는 위치를 몇 군데 골라 보세요.";
+  }
+
+  function ckCheck() {
+    if (!ckCurrent) return;
+    const ideal = ckCurrent.ideal.slice().sort((a,b)=>a-b);
+    const user = ckBoundaries.slice().sort((a,b)=>a-b);
+    const fb = document.getElementById("ck-feedback");
+    const hint = document.getElementById("ck-hint");
+
+    const same = ideal.length === user.length && ideal.every((v,i)=>v===user[i]);
+    if (same) {
+      fb.textContent = "Nice! Good chunking!";
+      fb.className = "feedback correct";
+    } else {
+      fb.textContent = "Almost! 한두 군데만 조정하면 더 자연스러워요.";
+      fb.className = "feedback wrong";
+    }
+
+    const idealWords = ideal.map(i => ckCurrent.tokens[i]).join(" / ");
+    hint.innerHTML =
+      "추천 끊기 위치는: <strong>" + idealWords + "</strong> 뒤입니다.<br><br>" +
+      ckCurrent.explain;
+  }
+</script>
+</body>
+</html>
